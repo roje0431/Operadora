@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep the TanStack Start React/TypeScript/Tailwind stack with authenticated HTTP endpoints under /api; the supported hosting runtime is Workers.
+- Access the existing Neon database only through the linked connector gateway, binding all values; schema installation is a one-off operation from database/schema.sql, never a request-time migration.
+- Own authentication uses usuarios, bcrypt hashes and issuer/audience-validated JWT HttpOnly cookies; derive identity on the server and verify same-origin JSON writes.
+- Business formulas live in src/lib/movement.ts and are shared by capture and persistence; server recomputes derived totals from assigned activity participation.
+- PWA service workers must never cache API, session or authenticated navigation; registration is disabled in dev and all Lovable preview hosts.

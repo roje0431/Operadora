@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiActividadesRouteImport } from './routes/api/actividades'
+import { Route as ApiSociosRouteImport } from './routes/api/socios'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiAuthMeRouteImport } from './routes/api/auth/me'
+import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
+import { Route as ApiMovimientosIndexRouteImport } from './routes/api/movimientos/index'
+import { Route as ApiMovimientosIdRouteImport } from './routes/api/movimientos/$id'
+import { Route as ApiMovimientosUpsertRouteImport } from './routes/api/movimientos/upsert'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiActividadesRoute = ApiActividadesRouteImport.update({
+  id: '/api/actividades',
+  path: '/api/actividades',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSociosRoute = ApiSociosRouteImport.update({
+  id: '/api/socios',
+  path: '/api/socios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthMeRoute = ApiAuthMeRouteImport.update({
+  id: '/api/auth/me',
+  path: '/api/auth/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
+  id: '/api/auth/register',
+  path: '/api/auth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMovimientosIndexRoute = ApiMovimientosIndexRouteImport.update({
+  id: '/api/movimientos/',
+  path: '/api/movimientos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMovimientosIdRoute = ApiMovimientosIdRouteImport.update({
+  id: '/api/movimientos/$id',
+  path: '/api/movimientos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMovimientosUpsertRoute = ApiMovimientosUpsertRouteImport.update({
+  id: '/api/movimientos/upsert',
+  path: '/api/movimientos/upsert',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/actividades': typeof ApiActividadesRoute
+  '/api/socios': typeof ApiSociosRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/movimientos/$id': typeof ApiMovimientosIdRoute
+  '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
+  '/api/movimientos/': typeof ApiMovimientosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/actividades': typeof ApiActividadesRoute
+  '/api/socios': typeof ApiSociosRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/movimientos/$id': typeof ApiMovimientosIdRoute
+  '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
+  '/api/movimientos': typeof ApiMovimientosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/actividades': typeof ApiActividadesRoute
+  '/api/socios': typeof ApiSociosRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/movimientos/$id': typeof ApiMovimientosIdRoute
+  '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
+  '/api/movimientos/': typeof ApiMovimientosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/actividades'
+    | '/api/socios'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/register'
+    | '/api/movimientos/$id'
+    | '/api/movimientos/upsert'
+    | '/api/movimientos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/actividades'
+    | '/api/socios'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/register'
+    | '/api/movimientos/$id'
+    | '/api/movimientos/upsert'
+    | '/api/movimientos'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/actividades'
+    | '/api/socios'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/register'
+    | '/api/movimientos/$id'
+    | '/api/movimientos/upsert'
+    | '/api/movimientos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiActividadesRoute: typeof ApiActividadesRoute
+  ApiSociosRoute: typeof ApiSociosRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiAuthMeRoute: typeof ApiAuthMeRoute
+  ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
+  ApiMovimientosIdRoute: typeof ApiMovimientosIdRoute
+  ApiMovimientosUpsertRoute: typeof ApiMovimientosUpsertRoute
+  ApiMovimientosIndexRoute: typeof ApiMovimientosIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/actividades': {
+      id: '/api/actividades'
+      path: '/api/actividades'
+      fullPath: '/api/actividades'
+      preLoaderRoute: typeof ApiActividadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/socios': {
+      id: '/api/socios'
+      path: '/api/socios'
+      fullPath: '/api/socios'
+      preLoaderRoute: typeof ApiSociosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/me': {
+      id: '/api/auth/me'
+      path: '/api/auth/me'
+      fullPath: '/api/auth/me'
+      preLoaderRoute: typeof ApiAuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/register': {
+      id: '/api/auth/register'
+      path: '/api/auth/register'
+      fullPath: '/api/auth/register'
+      preLoaderRoute: typeof ApiAuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/movimientos/': {
+      id: '/api/movimientos/'
+      path: '/api/movimientos'
+      fullPath: '/api/movimientos/'
+      preLoaderRoute: typeof ApiMovimientosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/movimientos/$id': {
+      id: '/api/movimientos/$id'
+      path: '/api/movimientos/$id'
+      fullPath: '/api/movimientos/$id'
+      preLoaderRoute: typeof ApiMovimientosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/movimientos/upsert': {
+      id: '/api/movimientos/upsert'
+      path: '/api/movimientos/upsert'
+      fullPath: '/api/movimientos/upsert'
+      preLoaderRoute: typeof ApiMovimientosUpsertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiActividadesRoute: ApiActividadesRoute,
+  ApiSociosRoute: ApiSociosRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiAuthMeRoute: ApiAuthMeRoute,
+  ApiAuthRegisterRoute: ApiAuthRegisterRoute,
+  ApiMovimientosIdRoute: ApiMovimientosIdRoute,
+  ApiMovimientosUpsertRoute: ApiMovimientosUpsertRoute,
+  ApiMovimientosIndexRoute: ApiMovimientosIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
