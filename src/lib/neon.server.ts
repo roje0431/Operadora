@@ -2,7 +2,7 @@ const GATEWAY_URL = 'https://connector-gateway.lovable.dev/neon';
 function gatewayHeaders(): Record<string, string> {
   const LOVABLE_API_KEY = process.env['LOVABLE_API_KEY'];
   const NEON_API_KEY = process.env['NEON_API_KEY'];
-  if (!LOVABLE_API_KEY || !NEON_API_KEY) throw new Error('Missing LOVABLE_API_KEY or NEON_API_KEY');
+  if (!LOVABLE_API_KEY || !NEON_API_KEY) throw Object.assign(new Error('Missing connector configuration'),{kind:'configuration'});
   return { Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': NEON_API_KEY, 'Content-Type': 'application/json' };
 }
 export type Statement = { query: string; params?: unknown[] };
@@ -52,7 +52,8 @@ function neonFailure(r: NeonResponse, write: boolean): NeonError {
   return Object.assign(new Error(`Neon ${status}${code ? ` ${code}` : ''}: ${json?.message ?? r.text.slice(0, 300)} (${hint})`), { status, code, body: r.text, kind });
 }
 export function neonUserError(err: unknown): { status: number; message: string } {
-  switch ((err as Partial<NeonError>)?.kind) {
+  switch ((err as {kind?:string})?.kind) {
+    case 'configuration': return {status:503,message:'La conexión segura con Neon no está configurada en este despliegue. Revisa las claves del servidor.'};
     case 'stale_connection': return { status: 503, message: 'La conexión a Neon ya no es válida. El propietario debe reemplazarla en las conexiones de Lovable.' };
     case 'endpoint_blocked': return { status: 503, message: 'Neon no está disponible. El propietario debe revisar su endpoint y plan en Neon.' };
     case 'maybe_committed': return { status: 503, message: 'El cambio puede haberse guardado. Actualiza para comprobarlo antes de intentar de nuevo.' };

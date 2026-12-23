@@ -1,0 +1,13 @@
+import { z } from 'zod';
+export const entities = ['grupos','socios','agencias','actividades'] as const;
+export type Entity = typeof entities[number];
+export const entitySchema = z.enum(entities);
+export const labels: Record<Entity,string> = {grupos:'Grupos',socios:'Socios',agencias:'Agencias',actividades:'Actividades'};
+const name = z.string().trim().min(1,'Completa código y nombre.').max(120);
+const percent = z.number().finite().min(0).max(100);
+export const groupInput = z.object({codigo:name,nombre:name,banca:z.string().trim().max(120).nullable(),activo:z.boolean()});
+export const partnerInput = z.object({codigo:name,nombre:name,dni:z.string().trim().max(80).nullable(),grupo_id:z.uuid().nullable(),activo_ok:z.union([z.literal(0),z.literal(1)])});
+export const activityInput = z.object({codigo:name,nombre:name,porbs:percent,pordv:percent,porpt:percent});
+export const assignmentInput = z.object({socio_id:z.uuid(),actividad_id:z.uuid(),porbs:percent,pordv:percent,porpt:percent});
+export type CatalogRow = {id:string;codigo:string;nombre:string;banca?:string|null;activo?:boolean;dni?:string|null;grupo_id?:string|null;grupo_nombre?:string|null;activo_ok?:number;porbs?:number;pordv?:number;porpt?:number};
+export type Assignment = {id:string;socio_id:string;actividad_id:string;nombre:string;codigo:string;porbs:number;pordv:number;porpt:number};

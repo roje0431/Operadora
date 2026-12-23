@@ -5,5 +5,11 @@ export async function registerPwa(){
   if(!import.meta.env.PROD || preview || new URLSearchParams(window.location.search).get('sw')==='off'){
     const registrations=await navigator.serviceWorker.getRegistrations();await Promise.all(registrations.filter(r=>new URL(r.active?.scriptURL??r.waiting?.scriptURL??r.installing?.scriptURL??'https://invalid/').pathname==='/sw.js').map(r=>r.unregister()));return;
   }
-  await navigator.serviceWorker.register('/sw.js');
+  try {
+    const response=await fetch('/sw.js',{cache:'no-store'});
+    if(!response.ok || !/javascript/.test(response.headers.get('content-type')??''))return;
+    await navigator.serviceWorker.register('/sw.js');
+  } catch {
+    console.warn('La instalación avanzada no está disponible; puedes añadir la app a la pantalla de inicio.');
+  }
 }

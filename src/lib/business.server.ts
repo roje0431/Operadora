@@ -93,7 +93,7 @@ export async function upsert(data: unknown, user: User) {
     rows.map((r) => [`${r['socio_id']}:${r['actividad_id']}`, r])
   );
 
-  const colsWithoutMonto = amountKeys.filter((k) => k !== 'monto');
+  const colsWithoutMonto = amountKeys;
   const insertCols = [
     'socio_id',
     'semana',

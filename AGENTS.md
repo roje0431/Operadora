@@ -35,3 +35,5 @@ use the editor.
 - Own authentication uses usuarios, bcrypt hashes and issuer/audience-validated JWT HttpOnly cookies; derive identity on the server and verify same-origin JSON writes.
 - Business formulas live in src/lib/movement.ts and are shared by capture and persistence; server recomputes derived totals from assigned activity participation.
 - PWA service workers must never cache API, session or authenticated navigation; registration is disabled in dev and all Lovable preview hosts.
+
+- Catalog administration shares socios for both socios and agencias; catalog.server.ts owns validated, parameterized writes and blocks deletion of referenced records to preserve history.

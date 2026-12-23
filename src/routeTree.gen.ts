@@ -10,12 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdministracionEntidadRouteImport } from './routes/administracion/$entidad'
 import { Route as ApiActividadesRouteImport } from './routes/api/actividades'
+import { Route as ApiAsignacionesRouteImport } from './routes/api/asignaciones'
 import { Route as ApiSociosRouteImport } from './routes/api/socios'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthMeRouteImport } from './routes/api/auth/me'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
+import { Route as ApiCatalogosEntidadRouteImport } from './routes/api/catalogos/$entidad'
 import { Route as ApiMovimientosIndexRouteImport } from './routes/api/movimientos/index'
 import { Route as ApiMovimientosIdRouteImport } from './routes/api/movimientos/$id'
 import { Route as ApiMovimientosUpsertRouteImport } from './routes/api/movimientos/upsert'
@@ -25,9 +28,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdministracionEntidadRoute = AdministracionEntidadRouteImport.update({
+  id: '/administracion/$entidad',
+  path: '/administracion/$entidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiActividadesRoute = ApiActividadesRouteImport.update({
   id: '/api/actividades',
   path: '/api/actividades',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAsignacionesRoute = ApiAsignacionesRouteImport.update({
+  id: '/api/asignaciones',
+  path: '/api/asignaciones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSociosRoute = ApiSociosRouteImport.update({
@@ -55,6 +68,11 @@ const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
   path: '/api/auth/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogosEntidadRoute = ApiCatalogosEntidadRouteImport.update({
+  id: '/api/catalogos/$entidad',
+  path: '/api/catalogos/$entidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMovimientosIndexRoute = ApiMovimientosIndexRouteImport.update({
   id: '/api/movimientos/',
   path: '/api/movimientos/',
@@ -73,24 +91,30 @@ const ApiMovimientosUpsertRoute = ApiMovimientosUpsertRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/administracion/$entidad': typeof AdministracionEntidadRoute
   '/api/actividades': typeof ApiActividadesRoute
+  '/api/asignaciones': typeof ApiAsignacionesRoute
   '/api/socios': typeof ApiSociosRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/catalogos/$entidad': typeof ApiCatalogosEntidadRoute
   '/api/movimientos/$id': typeof ApiMovimientosIdRoute
   '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
   '/api/movimientos/': typeof ApiMovimientosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/administracion/$entidad': typeof AdministracionEntidadRoute
   '/api/actividades': typeof ApiActividadesRoute
+  '/api/asignaciones': typeof ApiAsignacionesRoute
   '/api/socios': typeof ApiSociosRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/catalogos/$entidad': typeof ApiCatalogosEntidadRoute
   '/api/movimientos/$id': typeof ApiMovimientosIdRoute
   '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
   '/api/movimientos': typeof ApiMovimientosIndexRoute
@@ -98,12 +122,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/administracion/$entidad': typeof AdministracionEntidadRoute
   '/api/actividades': typeof ApiActividadesRoute
+  '/api/asignaciones': typeof ApiAsignacionesRoute
   '/api/socios': typeof ApiSociosRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/catalogos/$entidad': typeof ApiCatalogosEntidadRoute
   '/api/movimientos/$id': typeof ApiMovimientosIdRoute
   '/api/movimientos/upsert': typeof ApiMovimientosUpsertRoute
   '/api/movimientos/': typeof ApiMovimientosIndexRoute
@@ -112,36 +139,45 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/administracion/$entidad'
     | '/api/actividades'
+    | '/api/asignaciones'
     | '/api/socios'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/register'
+    | '/api/catalogos/$entidad'
     | '/api/movimientos/$id'
     | '/api/movimientos/upsert'
     | '/api/movimientos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/administracion/$entidad'
     | '/api/actividades'
+    | '/api/asignaciones'
     | '/api/socios'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/register'
+    | '/api/catalogos/$entidad'
     | '/api/movimientos/$id'
     | '/api/movimientos/upsert'
     | '/api/movimientos'
   id:
     | '__root__'
     | '/'
+    | '/administracion/$entidad'
     | '/api/actividades'
+    | '/api/asignaciones'
     | '/api/socios'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/register'
+    | '/api/catalogos/$entidad'
     | '/api/movimientos/$id'
     | '/api/movimientos/upsert'
     | '/api/movimientos/'
@@ -149,12 +185,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdministracionEntidadRoute: typeof AdministracionEntidadRoute
   ApiActividadesRoute: typeof ApiActividadesRoute
+  ApiAsignacionesRoute: typeof ApiAsignacionesRoute
   ApiSociosRoute: typeof ApiSociosRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthMeRoute: typeof ApiAuthMeRoute
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
+  ApiCatalogosEntidadRoute: typeof ApiCatalogosEntidadRoute
   ApiMovimientosIdRoute: typeof ApiMovimientosIdRoute
   ApiMovimientosUpsertRoute: typeof ApiMovimientosUpsertRoute
   ApiMovimientosIndexRoute: typeof ApiMovimientosIndexRoute
@@ -169,11 +208,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/administracion/$entidad': {
+      id: '/administracion/$entidad'
+      path: '/administracion/$entidad'
+      fullPath: '/administracion/$entidad'
+      preLoaderRoute: typeof AdministracionEntidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/actividades': {
       id: '/api/actividades'
       path: '/api/actividades'
       fullPath: '/api/actividades'
       preLoaderRoute: typeof ApiActividadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/asignaciones': {
+      id: '/api/asignaciones'
+      path: '/api/asignaciones'
+      fullPath: '/api/asignaciones'
+      preLoaderRoute: typeof ApiAsignacionesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/socios': {
@@ -211,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/catalogos/$entidad': {
+      id: '/api/catalogos/$entidad'
+      path: '/api/catalogos/$entidad'
+      fullPath: '/api/catalogos/$entidad'
+      preLoaderRoute: typeof ApiCatalogosEntidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/movimientos/': {
       id: '/api/movimientos/'
       path: '/api/movimientos'
@@ -237,12 +297,15 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdministracionEntidadRoute: AdministracionEntidadRoute,
   ApiActividadesRoute: ApiActividadesRoute,
+  ApiAsignacionesRoute: ApiAsignacionesRoute,
   ApiSociosRoute: ApiSociosRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthMeRoute: ApiAuthMeRoute,
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
+  ApiCatalogosEntidadRoute: ApiCatalogosEntidadRoute,
   ApiMovimientosIdRoute: ApiMovimientosIdRoute,
   ApiMovimientosUpsertRoute: ApiMovimientosUpsertRoute,
   ApiMovimientosIndexRoute: ApiMovimientosIndexRoute,
