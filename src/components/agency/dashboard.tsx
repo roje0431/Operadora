@@ -5,6 +5,7 @@ import { CatalogNav } from './catalog-nav';
 import { ChartNoAxesCombined,LayoutDashboard,CalendarDays,ChevronDown,ChevronRight,Plus,Save,Pencil,Trash2,Printer,Calculator as CalcIcon,X,LogOut,Search,Building2,ArrowUpRight,CheckCircle2,FileText,RefreshCw,Wallet,Coins,PanelLeftClose,Info } from 'lucide-react';
 import { Dialog,DialogContent,DialogTitle,DialogDescription } from '@/components/ui/dialog';
 import { request } from '@/lib/http';
+import { clearSignedOutCache } from '@/lib/session-cache';
 import { SYSTEMS,blankAmounts,calculate,round,weekForDate,total,money,amountKeys,type User,type Agency,type Activity,type Amounts,type AmountKey,type Movement } from '@/lib/movement';
 import { Calculator } from './calculator';
 import { InstallButton } from './pwa';
@@ -23,7 +24,7 @@ export function Dashboard({user,week,system}:{user:User;week:number;system:numbe
   const notify=(text:string)=>{setNotice(text);setError('');};
   const save=useMutation({mutationFn:()=>request<{saved:number}>('/api/movimientos/upsert',{method:'POST',body:JSON.stringify({rows:drafts})}),onSuccess:async d=>{await cache.invalidateQueries({queryKey:['movements']});setDrafts([]);setSelected(null);notify(`${d.saved} movimiento${d.saved===1?'':'s'} guardado${d.saved===1?'':'s'} en Neon.`);},onError:e=>setError(e.message)});
   const deletion=useMutation({mutationFn:async()=>{if(!row)return;if(!row.id.startsWith('draft-'))await request(`/api/movimientos/${row.id}`,{method:'DELETE',body:'{}'});},onSuccess:async()=>{setDrafts(ds=>ds.filter(d=>d.id!==selected));setSelected(null);setModal(null);await cache.invalidateQueries({queryKey:['movements']});notify('Movimiento eliminado.');},onError:e=>setError(e.message)});
-  const logout=useMutation({mutationFn:()=>request('/api/auth/logout',{method:'POST',body:'{}'}),onSuccess:()=>{cache.clear();cache.setQueryData(['session'],null);},onError:e=>setError(e.message)});
+  const logout=useMutation({mutationFn:()=>request('/api/auth/logout',{method:'POST',body:'{}'}),onSuccess:()=>clearSignedOutCache(cache),onError:e=>setError(e.message)});
   function change(k:AmountKey,value:string){const n=Number(value);if(!Number.isFinite(n))return;setInput(old=>{const next={...old,[k]:n};if(k==='ventas_bs')next.porven_bs=round(n*(activity?.porbs??0)/100);if(k==='ventas_usd')next.porven_usd=round(n*(activity?.pordv??0)/100);return next;});}
   function add(){
     if(!agency||!activity||!date){setError('Selecciona una agencia, una actividad y una fecha.');return;}

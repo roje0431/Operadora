@@ -37,3 +37,4 @@ use the editor.
 - PWA service workers must never cache API, session or authenticated navigation; registration is disabled in dev and all Lovable preview hosts.
 
 - Catalog administration shares socios for both socios and agencias; catalog.server.ts owns validated, parameterized writes and blocks deletion of referenced records to preserve history.
+- External Vercel builds explicitly select Nitro's Vercel preset when VERCEL=1; managed Lovable builds retain Workers, so one source tree preserves both deployment outputs without bypassing the Neon connector.

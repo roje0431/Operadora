@@ -10,10 +10,18 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
+const externalVercelBuild = process.env['VERCEL'] === '1'
+  && process.env['LOVABLE_SANDBOX'] !== '1'
+  && !process.env['DEV_SERVER__PROJECT_PATH'];
+
 export default defineConfig({
+  // External Vercel builds emit its server functions and static assets together.
+  // Lovable builds retain their managed Workers target.
+  ...(externalVercelBuild ? { nitro: { preset: 'vercel' } } : {}),
   vite: {
     plugins: [VitePWA({
-      strategies: "generateSW", outDir: "dist/client", filename: "sw.js",
+      strategies: "generateSW",
+      outDir: externalVercelBuild ? ".vercel/output/static" : "dist/client", filename: "sw.js",
       injectRegister: null, registerType: "autoUpdate", devOptions: { enabled: false },
       manifest: false,
       workbox: {

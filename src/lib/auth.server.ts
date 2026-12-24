@@ -26,7 +26,9 @@ export async function currentUser(request:Request):Promise<User|null>{
 export async function requireUser(request:Request){const user=await currentUser(request);if(!user)throw new HttpError(401,'Inicia sesión para continuar.');return user;}
 const credentials=z.object({email:z.email().max(254).transform(v=>v.toLowerCase().trim()),password:z.string().min(8,'La contraseña debe tener al menos 8 caracteres.').max(72)});
 export async function authenticate(request:Request,register:boolean){
-  secureMutation(request);const data=credentials.parse(await request.json());let user:User;
+  secureMutation(request);const data=credentials.parse(await request.json());
+  // Fail before reading/writing users when this deployment cannot issue a session.
+  const signingKey=secret();let user:User;
   if(register){
     const passwordHash=await hash(data.password,12);
     const result=await neonExecute('insert into public.usuarios (email,password_hash,nombre) values ($1,$2,$3) on conflict(email) do nothing returning id,email,nombre',[data.email,passwordHash,'']);
@@ -37,6 +39,6 @@ export async function authenticate(request:Request,register:boolean){
     if(!row || !row['activo'] || !await compare(data.password,String(row['password_hash'])))throw new HttpError(401,'Correo o contraseña incorrectos.');
     user={id:String(row['id']),email:String(row['email']),nombre:String(row['nombre'])};
   }
-  const token=await new SignJWT({}).setProtectedHeader({alg:'HS256'}).setSubject(user.id).setIssuer('movimiento-agencia').setAudience('agencia-app').setIssuedAt().setExpirationTime('7d').sign(secret());
+  const token=await new SignJWT({}).setProtectedHeader({alg:'HS256'}).setSubject(user.id).setIssuer('movimiento-agencia').setAudience('agencia-app').setIssuedAt().setExpirationTime('7d').sign(signingKey);
   return Response.json({user},{headers:{'Set-Cookie':cookie(request,token),'Cache-Control':'no-store'}});
 }
