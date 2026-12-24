@@ -52,15 +52,35 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const toBody = (q: string | Statement[], params: unknown[]) =>
   typeof q === 'string' ? { query: q, params } : { queries: q };
 
+// En Vercel: si existe DATABASE_URL, se conecta directo al endpoint HTTP de Neon
+// (el mismo que usa @neondatabase/serverless). Si no, usa el conector de Lovable.
+function sqlTarget(): { url: string; headers: Record<string, string> } {
+  const databaseUrl = process.env['DATABASE_URL'];
+  if (databaseUrl) {
+    let host: string;
+    try {
+      host = new URL(databaseUrl).hostname;
+    } catch {
+      throw Object.assign(new Error('Invalid DATABASE_URL'), { kind: 'configuration' as const });
+    }
+    return {
+      url: `https://${host.replace(/^[^.]+\./, 'api.')}/sql`,
+      headers: { 'Neon-Connection-String': databaseUrl, 'Content-Type': 'application/json' },
+    };
+  }
+  return { url: `${GATEWAY_URL}/sql`, headers: gatewayHeaders() };
+}
+
 async function neonFetch(
   body: unknown,
   headers: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<NeonResponse> {
-  const base = gatewayHeaders();
+  const target = sqlTarget();
+  const base = target.headers;
   const started = Date.now();
   try {
-    const res = await fetch(`${GATEWAY_URL}/sql`, {
+    const res = await fetch(target.url, {
       method: 'POST',
       headers: { ...base, ...headers },
       body: JSON.stringify(body),
