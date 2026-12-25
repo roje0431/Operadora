@@ -1,5 +1,7 @@
 # Movimiento de Agencia (Semana)
 
+- [x] Mostrar navegación compartida de los cuatro CRUD en la barra lateral; enlaces, vista activa y botones comprobados en escritorio y móvil con respuestas aisladas.
+
 - [x] Crear CRUD de grupos, socios/agencias y actividades con asignaciones por agencia y permisos de sesión.
 - [x] Comprobar en navegador captura, cálculos, selector, CRUD y asignaciones con respuestas simuladas; comprobar las cuatro páginas sin sesión. No se modificaron datos reales.
 - [x] Corregir salida de Vercel: Nitro genera funciones y archivos estáticos; sw.js se genera en .vercel/output/static y activa en navegador aislado.
