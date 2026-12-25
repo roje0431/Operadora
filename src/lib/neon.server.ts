@@ -1,3 +1,20 @@
+const GATEWAY_URL = 'https://connector-gateway.lovable.dev/neon';
+
+function gatewayHeaders(): Record<string, string> {
+  const LOVABLE_API_KEY = process.env['LOVABLE_API_KEY'];
+  const NEON_API_KEY = process.env['NEON_API_KEY'];
+  if (!LOVABLE_API_KEY || !NEON_API_KEY) {
+    throw Object.assign(new Error('Missing connector configuration'), {
+      kind: 'configuration' as const,
+    });
+  }
+  return {
+    Authorization: `Bearer ${LOVABLE_API_KEY}`,
+    'X-Connection-Api-Key': NEON_API_KEY,
+    'Content-Type': 'application/json',
+  };
+}
+
 export type Statement = { query: string; params?: unknown[] };
 export type NeonResult = {
   rows: Record<string, unknown>[];
@@ -6,7 +23,13 @@ export type NeonResult = {
   command: string;
 };
 export type NeonBatchResult = { results: NeonResult[] };
-
+type NeonResponse = {
+  status: number;
+  retryAfter: string | null;
+  text: string;
+  json: any;
+  elapsedMs: number;
+};
 type NeonErrorKind =
   | 'configuration'
   | 'stale_connection'
@@ -18,7 +41,6 @@ type NeonErrorKind =
   | 'input'
   | 'statement'
   | 'rejected';
-
 type NeonError = Error & {
   status: number;
   code?: string;
@@ -26,120 +48,144 @@ type NeonError = Error & {
   kind: NeonErrorKind;
 };
 
-type NeonHttpResponse = {
-  status: number;
-  retryAfter: string | null;
-  text: string;
-  json: any;
-  elapsedMs: number;
-};
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const toBody = (q: string | Statement[], params: unknown[]) =>
+  typeof q === 'string' ? { query: q, params } : { queries: q };
 
-function resolveNeonEndpoint(): { url: string; connectionString: string } {
-  const connectionString = process.env['DATABASE_URL']?.trim();
-  if (!connectionString) {
-    throw Object.assign(new Error('Missing DATABASE_URL'), {
-      kind: 'configuration' as const,
-      status: 503,
-    });
+// En Vercel: si existe DATABASE_URL, se conecta directo al endpoint HTTP de Neon
+// (el mismo que usa @neondatabase/serverless). Si no, usa el conector de Lovable.
+function sqlTarget(): { url: string; headers: Record<string, string> } {
+  const databaseUrl = process.env['DATABASE_URL'];
+  if (databaseUrl) {
+    let host: string;
+    try {
+      host = new URL(databaseUrl).hostname;
+    } catch {
+      throw Object.assign(new Error('Invalid DATABASE_URL'), { kind: 'configuration' as const });
+    }
+    return {
+      url: `https://${host.replace(/^[^.]+\./, 'api.')}/sql`,
+      headers: { 'Neon-Connection-String': databaseUrl, 'Content-Type': 'application/json' },
+    };
   }
+  return { url: `${GATEWAY_URL}/sql`, headers: gatewayHeaders() };
+}
 
-  let parsed: URL;
+async function neonFetch(
+  body: unknown,
+  headers: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<NeonResponse> {
+  const target = sqlTarget();
+  const base = target.headers;
+  const started = Date.now();
   try {
-    parsed = new URL(connectionString);
-  } catch {
-    throw Object.assign(new Error('Invalid DATABASE_URL format'), {
-      kind: 'configuration' as const,
-      status: 503,
+    const res = await fetch(target.url, {
+      method: 'POST',
+      headers: { ...base, ...headers },
+      body: JSON.stringify(body),
+      ...(signal ? { signal } : {}),
     });
+    const text = await res.text();
+    let json: any;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = {};
+    }
+    return {
+      status: res.status,
+      retryAfter: res.headers.get('Retry-After'),
+      text,
+      json,
+      elapsedMs: Date.now() - started,
+    };
+  } catch (err: any) {
+    return {
+      status: 0,
+      retryAfter: null,
+      text: '',
+      json: { message: String(err?.name ?? err) },
+      elapsedMs: Date.now() - started,
+    };
   }
-
-  const host = parsed.hostname;
-  if (!host) {
-    throw Object.assign(new Error('DATABASE_URL missing hostname'), {
-      kind: 'configuration' as const,
-      status: 503,
-    });
-  }
-
-  const customEndpoint = process.env['NEON_HTTP_ENDPOINT']?.trim();
-  const baseUrl = customEndpoint
-    ? customEndpoint.replace(/\/+$/, '')
-    : `https://${host}`;
-
-  return {
-    url: `${baseUrl}/sql`,
-    connectionString,
-  };
 }
 
-function isStale(json: any): boolean {
-  const code = json?.code;
-  const msg = String(json?.message ?? '');
-  return (
-    code === '28P01' ||
-    code === '28000' ||
-    /^(password authentication failed|role .* does not exist|database .* does not exist)/i.test(msg)
+const isStale = (json: any) =>
+  json?.code === '28P01' ||
+  json?.code === '28000' ||
+  /^(password authentication failed|Control plane request failed: endpoint cannot be found)/.test(
+    json?.message ?? '',
   );
-}
 
-function isEndpointBlocked(json: any): boolean {
-  const msg = String(json?.message ?? '');
-  return /endpoint has been disabled|quota|compute.*disabled|project.*suspended/i.test(msg);
-}
+const isEndpointBlocked = (json: any) =>
+  /^(The endpoint has been disabled|Control plane request failed: endpoint is)/.test(
+    json?.message ?? '',
+  );
 
-function neonFailure(r: NeonHttpResponse, write: boolean): NeonError {
+function neonFailure(r: NeonResponse, write: boolean): NeonError {
   const { status, json, elapsedMs } = r;
-  const code = (json?.code || json?.type) as string | undefined;
-  const rawMessage = String(json?.message ?? r.text.slice(0, 300) ?? 'Neon HTTP error');
-
-  let kind: NeonErrorKind;
   let hint: string;
+  let kind: NeonErrorKind;
 
   if (isStale(json)) {
     kind = 'stale_connection';
-    hint = 'credenciales o base de datos inválidas en DATABASE_URL';
+    hint =
+      "the stored connection string no longer works: stop retrying; only the connection's owner can paste a new one in Lovable connector settings";
   } else if (isEndpointBlocked(json)) {
     kind = 'endpoint_blocked';
-    hint = 'endpoint de Neon deshabilitado o sin cuota disponible';
-  } else if (status === 413 || status === 507) {
+    hint =
+      "Neon is not serving this endpoint (disabled, or a quota or billing limit): log Neon's message; never retry unchanged";
+  } else if (status === 413) {
     kind = 'too_large';
-    hint = 'consulta o resultado demasiado grande';
+    hint =
+      'request too large: split bulk writes into several `queries` batches; never retry unchanged';
+  } else if (status === 507) {
+    kind = 'too_large';
+    hint = 'result too large: add LIMIT and paginate; never retry unchanged';
   } else if (status === 429) {
     kind = 'rate_limited';
-    hint = 'límite de peticiones alcanzado en Neon';
-  } else if (status === 0 || status === 502 || status === 504) {
-    const slow = /^(TimeoutError|AbortError)/i.test(rawMessage) || elapsedMs >= 25_000;
+    hint =
+      'Connector gateway rate limit (per project), not Neon; the statement was not forwarded: batch with `queries`, cache, re-run after Retry-After';
+  } else if (status === 0 || status === 502) {
+    const slow = /^(TimeoutError|AbortError)/.test(json?.message ?? '') || elapsedMs >= 25_000;
     kind = write ? 'maybe_committed' : slow ? 'statement' : 'unavailable';
     hint = slow
-      ? 'tiempo de espera agotado al consultar Neon'
-      : 'no se pudo contactar el endpoint HTTP de Neon';
-  } else if (code === '42P01' || code === '42703' || code === '42601' || status === 400) {
+      ? 'too slow: add an index, LIMIT, paginate, or move the work into Neon; never retry unchanged'
+      : "the gateway could not reach Neon's regional proxy, or the network failed: see status.neon.tech and retry later";
+    if (write) {
+      hint = `the statement may have committed: check the row before re-running; ${hint}`;
+    }
+  } else if (json?.code === '42P01') {
     kind = 'statement';
-    hint = 'error de sintaxis, tabla o columna en la consulta SQL';
-  } else if (code && /^2[23]/.test(code)) {
+    hint = 'table renamed or removed: stop';
+  } else if (/^2[23]/.test(json?.code ?? '')) {
     kind = 'input';
-    hint = 'violación de restricción o tipo de dato';
-  } else if (status === 401 || status === 403) {
-    kind = 'rejected';
-    hint = 'Neon rechazó la conexión HTTP';
+    hint =
+      'the values break a constraint or a type (unique, foreign key, check, cast): validate the input; never retry unchanged';
+  } else if (/^Control plane request failed/.test(json?.message ?? '')) {
+    kind = 'unavailable';
+    hint =
+      'Neon control-plane outage, not the statement and not the string: see status.neon.tech and retry later (reads only)';
+  } else if (status === 400) {
+    kind = 'statement';
+    hint = 'fix the statement; never retry unchanged';
   } else if (status >= 500) {
     kind = 'unavailable';
-    hint = 'error interno temporal en Neon';
+    hint =
+      'Neon error (a bare "Control plane request failed" is a Neon control-plane outage; a persistent 500 can be plan-quota exhaustion): log it';
   } else {
     kind = 'rejected';
-    hint = 'respuesta inesperada del endpoint HTTP de Neon';
+    hint =
+      'gateway rejection, not retryable: the request must be exactly POST /sql on a connection linked to this project';
   }
 
+  const code = json?.code || json?.type;
   return Object.assign(
-    new Error(`Neon HTTP ${status}${code ? ` ${code}` : ''}: ${rawMessage} (${hint})`),
-    {
-      status: status || 503,
-      code,
-      body: r.text,
-      kind,
-    },
+    new Error(
+      `Neon ${status}${code ? ` ${code}` : ''}: ${json?.message ?? r.text.slice(0, 300)} (${hint})`,
+    ),
+    { status, code, body: r.text, kind },
   );
 }
 
@@ -148,22 +194,26 @@ export function neonUserError(err: unknown): { status: number; message: string }
     case 'configuration':
       return {
         status: 503,
-        message: 'Falta o es inválida DATABASE_URL en las variables de entorno del servidor.',
+        message:
+          'La conexión segura con Neon no está configurada en este despliegue. Revisa las claves del servidor.',
       };
     case 'stale_connection':
       return {
         status: 503,
-        message: 'Las credenciales de Neon no son válidas. Revisa DATABASE_URL.',
+        message:
+          'La conexión a Neon ya no es válida. El propietario debe reemplazarla en las conexiones de Lovable.',
       };
     case 'endpoint_blocked':
       return {
         status: 503,
-        message: 'El endpoint de Neon está deshabilitado o sin cuota disponible.',
+        message:
+          'Neon no está disponible. El propietario debe revisar su endpoint y plan en Neon.',
       };
     case 'maybe_committed':
       return {
         status: 503,
-        message: 'El cambio puede haberse guardado. Actualiza para comprobarlo antes de reintentar.',
+        message:
+          'El cambio puede haberse guardado. Actualiza para comprobarlo antes de intentar de nuevo.',
       };
     case 'too_large':
       return { status: 413, message: 'La solicitud es demasiado grande. Reduce el lote.' };
@@ -187,78 +237,11 @@ export function neonUserError(err: unknown): { status: number; message: string }
     case 'rejected':
       return {
         status: 502,
-        message: 'Neon rechazó la solicitud. Revisa DATABASE_URL y el acceso del proyecto.',
+        message: 'El gateway rechazó la solicitud a Neon. Revisa la conexión vinculada.',
       };
     default:
       return { status: 500, message: 'No se pudo completar la operación en Neon.' };
   }
-}
-
-function normalizeRows(raw: any): NeonResult {
-  const rows = Array.isArray(raw?.rows) ? raw.rows : [];
-  const fields = Array.isArray(raw?.fields) ? raw.fields : [];
-  const rowCount = typeof raw?.rowCount === 'number' ? raw.rowCount : rows.length;
-  const command = typeof raw?.command === 'string' ? raw.command : 'SELECT';
-  return { rows, fields, rowCount, command };
-}
-
-async function neonHttpFetch(
-  body: unknown,
-  headers: Record<string, string>,
-  signal?: AbortSignal,
-): Promise<NeonHttpResponse> {
-  const { url, connectionString } = resolveNeonEndpoint();
-  const started = Date.now();
-
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Neon-Connection-String': connectionString,
-        ...headers,
-      },
-      body: JSON.stringify(body),
-      ...(signal ? { signal } : {}),
-    });
-
-    const text = await res.text();
-    let json: any = {};
-    try {
-      json = text ? JSON.parse(text) : {};
-    } catch {
-      json = { message: text };
-    }
-
-    return {
-      status: res.status,
-      retryAfter: res.headers.get('Retry-After'),
-      text,
-      json,
-      elapsedMs: Date.now() - started,
-    };
-  } catch (err: any) {
-    return {
-      status: 0,
-      retryAfter: null,
-      text: '',
-      json: { message: String(err?.name ?? err?.message ?? err) },
-      elapsedMs: Date.now() - started,
-    };
-  }
-}
-
-function buildPayload(query: string | Statement[], params: unknown[], arrayMode = false) {
-  if (typeof query === 'string') {
-    return { query, params, ...(arrayMode ? { arrayMode: true } : {}) };
-  }
-  return {
-    queries: query.map((stmt) => ({
-      query: stmt.query,
-      params: stmt.params ?? [],
-    })),
-    ...(arrayMode ? { arrayMode: true } : {}),
-  };
 }
 
 export async function neonQuery<T = NeonResult>(
@@ -266,45 +249,28 @@ export async function neonQuery<T = NeonResult>(
   params: unknown[] = [],
   headers: Record<string, string> = {},
 ): Promise<T> {
-  const isBatch = Array.isArray(query);
   const deadline = Date.now() + 30_000;
   const left = () => Math.max(0, deadline - Date.now());
   let retried429 = false;
-
   for (let attempt = 1; ; attempt++) {
-    const r = await neonHttpFetch(
-      buildPayload(query, params, false),
+    const r = await neonFetch(
+      toBody(query, params),
       headers,
       AbortSignal.timeout(Math.max(1, left())),
     );
-
-    if (r.status >= 200 && r.status < 300) {
-      if (isBatch) {
-        const batch = Array.isArray(r.json?.results)
-          ? r.json.results.map(normalizeRows)
-          : [];
-        return { results: batch } as T;
-      }
-      return normalizeRows(r.json) as T;
-    }
-
-    if (isStale(r.json) || isEndpointBlocked(r.json)) {
-      throw neonFailure(r, false);
-    }
-
+    if (r.status >= 200 && r.status < 300) return r.json as T;
+    if (isStale(r.json) || isEndpointBlocked(r.json)) throw neonFailure(r, false);
     if (r.status === 429 && !retried429) {
       retried429 = true;
       const seconds = Math.min(Math.max(Number(r.retryAfter) || 1, 1), 15);
       await sleep(Math.min(seconds * 1000, left()));
       continue;
     }
-
     const backoff = 500 * 2 ** (attempt - 1);
     if ((r.status === 500 || r.status === 503) && attempt < 3 && backoff < left()) {
       await sleep(backoff);
       continue;
     }
-
     throw neonFailure(r, false);
   }
 }
@@ -314,18 +280,7 @@ export async function neonExecute<T = NeonResult>(
   params: unknown[] = [],
   headers: Record<string, string> = {},
 ): Promise<T> {
-  const isBatch = Array.isArray(query);
-  const r = await neonHttpFetch(buildPayload(query, params, false), headers);
-
-  if (r.status >= 200 && r.status < 300) {
-    if (isBatch) {
-      const batch = Array.isArray(r.json?.results)
-        ? r.json.results.map(normalizeRows)
-        : [];
-      return { results: batch } as T;
-    }
-    return normalizeRows(r.json) as T;
-  }
-
+  const r = await neonFetch(toBody(query, params), headers);
+  if (r.status >= 200 && r.status < 300) return r.json as T;
   throw neonFailure(r, true);
 }
